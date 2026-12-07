@@ -15,6 +15,9 @@ App web móvil (HTML/JS sin build) para apuntar los contadores diarios del lavad
 - `store.js`: guardado. Supabase si `config.js` tiene URL y clave; si no, el modo Claude (artefacto) o el modo prueba (localStorage).
 - `supabase.sql`: tablas `lecturas` y `ajustes`, seguridad por filas y realtime.
 
+## Supabase
+Proyecto `knszttigwmysviktoonq`, conectado por el MCP de `.mcp.json` (autenticar con `/mcp`).
+
 ## Pendiente
 1. Crear el proyecto de Supabase, ejecutar `supabase.sql`, crear el usuario de la estación y desactivar los registros nuevos.
 2. Poner la URL y la clave anon en `config.js`.
