@@ -25,6 +25,9 @@ create table if not exists public.ajustes (
 insert into public.ajustes (id) values (1) on conflict do nothing;
 
 -- Solo usuarios con sesión iniciada pueden leer y escribir
+-- (los proyectos nuevos no dan permisos automáticos a las tablas nuevas)
+grant select, insert, update, delete on public.lecturas to authenticated;
+grant select, insert, update, delete on public.ajustes  to authenticated;
 alter table public.lecturas enable row level security;
 alter table public.ajustes  enable row level security;
 
