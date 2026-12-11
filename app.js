@@ -49,6 +49,38 @@
       return;
     }
     recompute(); S.subscribe(); render();
+    startResync();
+  }
+
+  // Volver a pedir todo a Supabase: al volver a la app, al recuperar cobertura y cada 2 minutos.
+  // El directo avisa de cada cambio, pero si el móvil estaba bloqueado o sin red se pierden avisos.
+  const dirty = {}; // casillas que se están escribiendo ahora mismo y aún no se han enviado
+  let resyncing = false, resyncStarted = false;
+  async function resync() {
+    if (resyncing || document.visibilityState === 'hidden') return;
+    resyncing = true;
+    try {
+      await S.flush();
+      const d = await S.load();
+      const readings = d.readings;
+      for (const j of S.pendingRows()) {
+        if (j.op === 'del') { if (readings[j.fecha]) delete readings[j.fecha][j.maquina]; }
+        else (readings[j.row.fecha] = readings[j.row.fecha] || {})[j.row.maquina] = j.row;
+      }
+      for (const k in dirty) { const r = dirty[k]; if (r.borrar) { if (readings[r.fecha]) delete readings[r.fecha][r.maquina]; } else (readings[r.fecha] = readings[r.fecha] || {})[r.maquina] = r; }
+      st.readings = readings; st.settings = { iniciales: {}, reales: {}, ...d.settings };
+      recompute();
+      if (st.tab === 'dia') refreshDay(); else if (st.tab === 'mes') renderMain();
+      st.lastSync = new Date();
+    } catch (e) { /* sin red: se reintenta en la próxima vuelta */ }
+    finally { resyncing = false; }
+  }
+  function startResync() {
+    if (resyncStarted) return; resyncStarted = true;
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (!st.live) S.subscribe(); resync(); } });
+    window.addEventListener('online', () => { S.subscribe(); resync(); });
+    window.addEventListener('pageshow', e => { if (e.persisted) resync(); });
+    setInterval(resync, 120000);
   }
 
   function onStoreEvent(type, p) {
@@ -73,30 +105,41 @@
   }
 
   // ---------------- login ----------------
+  // Usuario: "nombre" o correo. Un nombre sin @ se convierte en nombre@<dominio de config.js>.
+  const DOMINIO = (window.APP_CONFIG && window.APP_CONFIG.dominioUsuarios) || 'lavaderos.app';
+  const slug = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.|\.$/g, '');
+  const cap = t => t.replace(/(^|\s)\S/g, c => c.toUpperCase());
   function renderLogin() {
     const demo = S.mode === 'demo';
+    let last = ''; try { last = localStorage.getItem('lav_last_user') || ''; } catch (e) {}
     $('#app').innerHTML = `
       <div class="login">
         <div class="logo">💧</div>
         <h1>Lavaderos</h1>
         <p>Control diario de contadores</p>
         ${demo ? '<div class="banner">Modo prueba: los datos se guardan solo en este móvil. Para compartirlos hay que configurar Supabase.</div>' : ''}
-        <label class="field"><span>Tu nombre</span><input id="lname" autocomplete="name" value="${esc(st.name)}" placeholder="Ej. Raquel"></label>
-        ${demo ? '' : `
-        <label class="field"><span>Correo de la estación</span><input id="lmail" type="email" autocomplete="username" inputmode="email"></label>
-        <label class="field"><span>Contraseña</span><input id="lpass" type="password" autocomplete="current-password"></label>`}
+        <form id="lform" autocomplete="on">
+        <label class="field"><span>${demo ? 'Tu nombre' : 'Nombre o correo'}</span><input id="luser" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(last || st.name)}" placeholder="${demo ? 'Ej. Raquel' : 'Ej. Raquel o raquel@correo.com'}"></label>
+        ${demo ? '' : '<label class="field"><span>Contraseña</span><input id="lpass" name="password" type="password" autocomplete="current-password"></label>'}
         <div class="err" id="lerr"></div>
-        <button class="btn" id="lgo">Entrar</button>
+        <button class="btn" id="lgo" type="submit">Entrar</button>
+        </form>
       </div>`;
-    $('#lgo').onclick = async () => {
-      const name = $('#lname').value.trim();
-      if (!name) { $('#lerr').textContent = 'Escribe tu nombre para saber quién apunta cada dato.'; return; }
+    $('#lform').onsubmit = async ev => {
+      ev.preventDefault();
+      const u = $('#luser').value.trim();
+      if (!u) { $('#lerr').textContent = demo ? 'Escribe tu nombre.' : 'Escribe tu nombre o tu correo.'; return; }
       $('#lgo').disabled = true; $('#lerr').textContent = '';
+      const isMail = u.includes('@');
+      const email = isMail ? u.toLowerCase() : slug(u) + '@' + DOMINIO;
       try {
-        if (demo) await S.login(name); else await S.login($('#lmail').value.trim(), $('#lpass').value);
-        st.name = name; try { localStorage.setItem('lav_name', name); } catch (e) {}
+        if (demo) await S.login(u); else await S.login(email, $('#lpass').value);
+        let name = isMail ? '' : cap(u);
+        if (isMail) { try { const meta = (await S.session())?.user?.user_metadata || {}; name = meta.nombre || meta.name || ''; } catch (e) {} }
+        if (!name) name = cap(email.split('@')[0].replace(/[._-]+/g, ' '));
+        st.name = name; try { localStorage.setItem('lav_name', name); localStorage.setItem('lav_last_user', u); } catch (e) {}
         st.user = await S.user(); await loadData();
-      } catch (e) { const msg = String(e.message || e); $('#lerr').textContent = /fetch|network/i.test(msg) ? 'Sin conexión con el servidor. Revisa la cobertura.' : /invalid login/i.test(msg) ? 'Correo o contraseña incorrectos.' : 'No se pudo entrar: ' + msg; $('#lgo').disabled = false; }
+      } catch (e) { const msg = String(e.message || e); $('#lerr').textContent = /fetch|network/i.test(msg) ? 'Sin conexión con el servidor. Revisa la cobertura.' : /invalid login/i.test(msg) ? 'Usuario o contraseña incorrectos.' : 'No se pudo entrar: ' + msg; $('#lgo').disabled = false; }
     };
   }
 
@@ -273,7 +316,10 @@
     if (empty) delete day[lineId]; else day[lineId] = cur;
     recompute(); refreshDay();
     clearTimeout(timers[lineId]);
+    dirty[st.date + '|' + lineId] = empty ? { fecha: st.date, maquina: lineId, borrar: true } : cur;
+    const dkey = st.date + '|' + lineId;
     timers[lineId] = setTimeout(() => {
+      delete dirty[dkey];
       if (empty) S.queueDelete(st.date, lineId);
       else S.queueSave({ fecha: cur.fecha, maquina: lineId, inicial: cur.inicial ?? null, final: cur.final ?? null, pasos: cur.pasos ?? null, pruebas: cur.pruebas ?? null, obs: cur.obs || null, updated_by: cur.updated_by, updated_at: cur.updated_at });
     }, 700);
