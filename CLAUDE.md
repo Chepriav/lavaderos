@@ -16,6 +16,10 @@ App web móvil (HTML/JS sin build) para apuntar los contadores diarios del lavad
 - `supabase.sql`: tablas `lecturas` y `ajustes`, seguridad por filas y realtime.
 
 ## Supabase
+- Entrar: con correo (Supabase Auth) o con nombre. El nombre lo resuelve la Edge Function `entrar`
+  (`supabase/functions/entrar/index.ts`, desplegada): busca `user_metadata.nombre`, inicia sesión en el servidor
+  y devuelve la sesión; ningún correo llega a la página. La primera vez se entra con correo y la app pide el nombre.
+- Publicación: Cloudflare Pages (proyecto `lavaderos-almassora`), se despliega solo con cada push a `main`.
 Proyecto `knszttigwmysviktoonq`, conectado por el MCP de `.mcp.json` (autenticar con `/mcp`).
 
 ## Pendiente

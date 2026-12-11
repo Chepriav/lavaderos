@@ -21,6 +21,19 @@
       mode: 'online',
       async session() { const { data } = await sb.auth.getSession(); return data.session; },
       async login(email, password) { const { error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw error; },
+      // Entrar con nombre: lo resuelve la función "entrar" en Supabase, sin enviar correos a la página
+      async loginNombre(nombre, password) {
+        const { data, error } = await sb.functions.invoke('entrar', { body: { nombre, password } });
+        if (error) {
+          let msg = 'Usuario o contraseña incorrectos';
+          try { const b = await error.context.json(); if (b && b.error) msg = b.error; } catch (e) { if (/fetch|network/i.test(String(error.message))) msg = 'Sin conexión con el servidor. Revisa la cobertura.'; }
+          throw new Error(msg);
+        }
+        const { error: e2 } = await sb.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
+        if (e2) throw e2;
+      },
+      async myName() { const s = await api.session(); const m = (s && s.user.user_metadata) || {}; return m.nombre || ''; },
+      async setMyName(nombre) { const { error } = await sb.auth.updateUser({ data: { nombre } }); if (error) throw error; },
       async logout() { await sb.auth.signOut(); },
       async user() { const s = await api.session(); return s ? s.user.email : null; },
       async load() {

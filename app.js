@@ -30,7 +30,9 @@
     catch (e) { $('#app').innerHTML = `<div class="login"><div class="logo">💧</div><h1>Lavaderos</h1><p>${esc(e.message || e)}</p></div>`; return; }
     if (S.mode === 'claude') { st.readonly = (await S.canWrite()) === false; st.myId = await S.myId(); st.user = await S.user(); st.name = st.myId || st.user || ''; return loadData(); }
     const sess = await S.session();
-    if (!sess || !st.name) return renderLogin();
+    if (!sess) return renderLogin();
+    if (S.mode === 'online') { const nm = await S.myName(); if (!nm) return askName(); st.name = nm; }
+    else if (!st.name) return renderLogin();
     st.user = await S.user();
     await loadData();
   }
@@ -105,9 +107,8 @@
   }
 
   // ---------------- login ----------------
-  // Usuario: "nombre" o correo. Un nombre sin @ se convierte en nombre@<dominio de config.js>.
-  const DOMINIO = (window.APP_CONFIG && window.APP_CONFIG.dominioUsuarios) || 'lavaderos.app';
-  const slug = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.|\.$/g, '');
+  // Entrar con nombre o con correo. El nombre lo resuelve Supabase (función "entrar"):
+  // la primera vez se entra con el correo y la app pregunta el nombre, que queda guardado en el usuario.
   const cap = t => t.replace(/(^|\s)\S/g, c => c.toUpperCase());
   function renderLogin() {
     const demo = S.mode === 'demo';
@@ -123,6 +124,7 @@
         ${demo ? '' : '<label class="field"><span>Contraseña</span><input id="lpass" name="password" type="password" autocomplete="current-password"></label>'}
         <div class="err" id="lerr"></div>
         <button class="btn" id="lgo" type="submit">Entrar</button>
+        ${demo ? '' : '<p class="help" style="margin-top:14px">La primera vez entra con tu correo. Después podrás entrar solo con tu nombre.</p>'}
         </form>
       </div>`;
     $('#lform').onsubmit = async ev => {
@@ -130,16 +132,40 @@
       const u = $('#luser').value.trim();
       if (!u) { $('#lerr').textContent = demo ? 'Escribe tu nombre.' : 'Escribe tu nombre o tu correo.'; return; }
       $('#lgo').disabled = true; $('#lerr').textContent = '';
-      const isMail = u.includes('@');
-      const email = isMail ? u.toLowerCase() : slug(u) + '@' + DOMINIO;
       try {
-        if (demo) await S.login(u); else await S.login(email, $('#lpass').value);
-        let name = isMail ? '' : cap(u);
-        if (isMail) { try { const meta = (await S.session())?.user?.user_metadata || {}; name = meta.nombre || meta.name || ''; } catch (e) {} }
-        if (!name) name = cap(email.split('@')[0].replace(/[._-]+/g, ' '));
-        st.name = name; try { localStorage.setItem('lav_name', name); localStorage.setItem('lav_last_user', u); } catch (e) {}
+        if (demo) await S.login(u);
+        else if (u.includes('@')) await S.login(u.toLowerCase(), $('#lpass').value);
+        else await S.loginNombre(u, $('#lpass').value);
+        try { localStorage.setItem('lav_last_user', u); } catch (e) {}
+        if (demo) { st.name = cap(u); try { localStorage.setItem('lav_name', st.name); } catch (e) {} st.user = await S.user(); return loadData(); }
+        const nm = await S.myName();
+        if (!nm) return askName();
+        st.name = nm; try { localStorage.setItem('lav_name', nm); } catch (e) {}
         st.user = await S.user(); await loadData();
-      } catch (e) { const msg = String(e.message || e); $('#lerr').textContent = /fetch|network/i.test(msg) ? 'Sin conexión con el servidor. Revisa la cobertura.' : /invalid login/i.test(msg) ? 'Usuario o contraseña incorrectos.' : 'No se pudo entrar: ' + msg; $('#lgo').disabled = false; }
+      } catch (e) { const msg = String(e.message || e); $('#lerr').textContent = /fetch|network/i.test(msg) ? 'Sin conexión con el servidor. Revisa la cobertura.' : /invalid login/i.test(msg) ? 'Usuario o contraseña incorrectos.' : msg; $('#lgo').disabled = false; }
+    };
+  }
+  // Solo la primera vez: guardar el nombre en el usuario de Supabase (vale para todos sus móviles)
+  function askName() {
+    $('#app').innerHTML = `
+      <div class="login">
+        <div class="logo">👋</div>
+        <h1>¿Cómo te llamas?</h1>
+        <p>Con este nombre podrás entrar la próxima vez, y firmará lo que apuntes.</p>
+        <form id="nform"><label class="field"><span>Tu nombre</span><input id="nname" autocomplete="given-name" placeholder="Ej. Raquel"></label>
+        <div class="err" id="nerr"></div><button class="btn" id="ngo" type="submit">Guardar</button></form>
+      </div>`;
+    $('#nname').focus();
+    $('#nform').onsubmit = async ev => {
+      ev.preventDefault();
+      const nm = cap($('#nname').value.trim().replace(/\s+/g, ' '));
+      if (!nm) { $('#nerr').textContent = 'Escribe tu nombre.'; return; }
+      $('#ngo').disabled = true;
+      try {
+        await S.setMyName(nm);
+        st.name = nm; try { localStorage.setItem('lav_name', nm); localStorage.setItem('lav_last_user', nm); } catch (e) {}
+        st.user = await S.user(); await loadData();
+      } catch (e) { $('#nerr').textContent = 'No se pudo guardar: ' + (e.message || e); $('#ngo').disabled = false; }
     };
   }
 
@@ -493,12 +519,18 @@
       <section class="card"><h3>Contador real de aspiradores</h3><p class="help">Valor de partida del "contador real" (monedas).</p>${real}</section>
       <div style="margin-top:14px"><button class="btn" id="s-save">Guardar ajustes</button></div>
       ${S.mode === 'claude' ? `<section class="card"><h3>Quién apunta</h3><p class="help">Cada dato queda firmado con tu cuenta de Claude${st.user ? ' (' + esc(st.user) + ')' : ''}.</p></section>` : `<section class="card"><h3>Sesión</h3><p class="help">Apuntas como <b>${esc(st.name)}</b>${st.user && S.mode !== 'demo' ? ' · ' + esc(st.user) : ''}.</p>
+        ${S.mode === 'online' ? `<label class="field"><span>Tu nombre (para entrar sin correo)</span><input id="s-me" value="${esc(st.name)}"></label><button class="btn ghost" id="s-me-go" style="margin-bottom:10px">Guardar mi nombre</button>` : ''}
         <button class="btn ghost" id="s-out">Cerrar sesión</button></section>`}`;
     $('#s-save').onclick = async () => {
       const ns = { ...s, estacion: $('#s-est').value.trim(), equipo: $('#s-eq').value.trim(), iniciales: {}, reales: {} };
       $$('[data-ini]').forEach(i => { const v = digits(i.value); if (v !== null) ns.iniciales[i.dataset.ini] = v; });
       $$('[data-real]').forEach(i => { const v = digits(i.value); if (v !== null) ns.reales[i.dataset.real] = v; });
       try { await S.saveSettings(ns); st.settings = ns; recompute(); toast('Ajustes guardados'); render(); }
+      catch (e) { toast('No se pudo guardar: ' + (e.message || e)); }
+    };
+    if ($('#s-me-go')) $('#s-me-go').onclick = async () => {
+      const nm = cap($('#s-me').value.trim().replace(/\s+/g, ' ')); if (!nm) return;
+      try { await S.setMyName(nm); st.name = nm; try { localStorage.setItem('lav_name', nm); localStorage.setItem('lav_last_user', nm); } catch (e) {} toast('Nombre guardado'); }
       catch (e) { toast('No se pudo guardar: ' + (e.message || e)); }
     };
     if ($('#s-out')) $('#s-out').onclick = async () => { await S.logout(); try { localStorage.removeItem('lav_name'); } catch (e) {} st.name = ''; renderLogin(); };
