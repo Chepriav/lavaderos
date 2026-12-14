@@ -396,11 +396,13 @@
       cal += `<button class="dcell ${cls} ${day.date === st.date ? 'sel' : ''} ${day.date === todayStr() ? 'today' : ''}" data-go="${day.date}">${t.warnings ? '<i class="wdot"></i>' : ''}${day.d}<small>${t.filled ? eur(t.total) : ''}</small></button>`;
     }
     const title = new Date(y, m, 1).toLocaleDateString('es-ES', { month: 'long' }).replace(/^./, c => c.toUpperCase()) + ' ' + y;
-    let prod = '<table class="ptab"><tr><th>Producto</th><th>Pasos</th><th>Euros</th></tr>';
+    let prod = '<table class="ptab"><tr><th>Producto</th><th>Contador acumulado</th><th>Pasos</th><th>Euros</th></tr>';
     for (const mc of L.MACHINES) {
+      // En aspiradores el contador acumulado incluye monedas, fichas y tarjeta ORAIN.
+      const sc = mc.lines.reduce((a, l) => a + (mv.per[l.id].contador || 0), 0);
       const sp = mc.lines.reduce((a, l) => a + mv.per[l.id].pasos, 0), se = mc.lines.reduce((a, l) => a + mv.per[l.id].eur, 0);
-      prod += `<tr class="mrow"><td>${mc.name}</td><td class="r">${n(sp)}</td><td class="r">${eur(se)}</td></tr>`;
-      if (mc.lines.length > 1) for (const l of mc.lines) prod += `<tr><td>&nbsp;&nbsp;${mc.grp === 'tuneles' ? 'Programa ' + l.short : l.label}</td><td class="r">${n(mv.per[l.id].pasos)}</td><td class="r">${eur(mv.per[l.id].eur)}</td></tr>`;
+      prod += `<tr class="mrow"><td>${mc.name}</td><td class="r">${n(sc)}</td><td class="r">${n(sp)}</td><td class="r">${eur(se)}</td></tr>`;
+      if (mc.lines.length > 1) for (const l of mc.lines) prod += `<tr><td>&nbsp;&nbsp;${mc.grp === 'tuneles' ? 'Programa ' + l.short : l.label}</td><td class="r">${n(mv.per[l.id].contador)}</td><td class="r">${n(mv.per[l.id].pasos)}</td><td class="r">${eur(mv.per[l.id].eur)}</td></tr>`;
     }
     prod += '</table>';
     $('#main').innerHTML = `
