@@ -40,7 +40,7 @@ test('el resumen diario excluye las fichas de la recaudación y cuadra los total
   assert.equal(tot.boxes, 15);
   assert.equal(tot.aspiradores, 13, 'incluye efectivo y tarjeta, pero no fichas');
   assert.equal(tot.efectivoBoxes, 5);
-  assert.equal(tot.efectivoAspiradores, 3);
+  assert.equal(tot.efectivoAspiradores, 3); // Las bayetas tienen su propio KPI.
   assert.equal(tot.orainBoxes, 10);
   assert.equal(tot.orainAspiradores, 3);
   assert.equal(tot.bayetas, 7);
