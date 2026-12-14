@@ -57,3 +57,40 @@ test('el resumen mensual también excluye las fichas de los totales', () => {
   assert.equal(tot.total, tot.efectivo + tot.tarjeta);
   assert.equal(tot.aspiradores, 13);
 });
+
+
+test('la vista mensual muestra el último contador acumulado del mes por línea', () => {
+  const monthReadings = {
+    '2026-12-14': {
+      tb4: { final: 10 },
+      tb6: { final: 20 },
+      b1: { final: 105 },
+      b1o: { final: 210 },
+      a2: { final: 303 },
+      a2f: { final: 405 },
+      a2t: { final: 503 },
+      bay: { final: 607 },
+    },
+    '2026-12-20': {
+      tb4: { final: 15 },
+      tb6: { final: 28 },
+      b1: { final: 111 },
+      b1o: { final: 214 },
+      a2: { final: 308 },
+      a2f: { final: 409 },
+      a2t: { final: 508 },
+      bay: { final: 610 },
+    },
+  };
+  const timeline = L.buildTimeline(monthReadings, settings);
+  const { per } = L.monthView(monthReadings, settings, timeline, 2026, 11);
+
+  assert.equal(per.tb4.contador, 15, 'programa 4 €: último contador del mes');
+  assert.equal(per.tb6.contador, 28, 'programa 6 €: último contador del mes');
+  assert.equal(per.b1.contador, 111, 'contador de monedas del box');
+  assert.equal(per.b1o.contador, 214, 'contador de tarjeta del box');
+  assert.equal(per.a2.contador, 308, 'contador de monedas del aspirador');
+  assert.equal(per.a2f.contador, 409, 'contador de fichas del aspirador');
+  assert.equal(per.a2t.contador, 508, 'contador de tarjeta del aspirador');
+  assert.equal(per.bay.contador, 610, 'contador de bayetas');
+});
