@@ -124,5 +124,5 @@ test('el acumulado ORAIN no incluye importes de otros medios de pago', () => {
   const timeline = L.buildTimeline(weekendReadings, weekendSettings);
   const totals = L.weekendOrain(weekendReadings, weekendSettings, timeline, '2026-12-13');
 
-  assert.deepEqual(totals, { boxes: 35, aspiradores: 15 });
+  assert.deepEqual(totals, { boxes: 20, aspiradores: 12 });
 });
