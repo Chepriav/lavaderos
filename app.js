@@ -226,6 +226,7 @@
   // ---------------- DÍA ----------------
   function renderDay() {
     const v = L.dayView(st.readings, st.settings, st.tl, st.date);
+    const weekend = L.weekendOrain(st.readings, st.settings, st.tl, st.date);
     const missingIni = L.LINES.some(l => v.lines[l.id].ini === null);
     let html = `
       <section class="hero">
@@ -239,8 +240,8 @@
           <div class="chip"><b class="num" id="h-efectivo-boxes">${eur(v.tot.efectivoBoxes)}</b><span>Efec. boxes</span></div>
           <div class="chip"><b class="num" id="h-efectivo-aspiradores">${eur(v.tot.efectivoAspiradores)}</b><span>Efec. aspiradores</span></div>
           <div class="chip"><b class="num" id="h-bayetas">${eur(v.tot.bayetas)}</b><span>Total bayetas</span></div>
-          <div class="chip"><b class="num" id="h-orain-boxes">${eur(v.tot.orainBoxes)}</b><span>ORAIN boxes</span></div>
-          <div class="chip"><b class="num" id="h-orain-aspiradores">${eur(v.tot.orainAspiradores)}</b><span>ORAIN aspiradores</span></div>
+          <div class="chip"><b class="num" id="h-orain-boxes">${eur(v.tot.orainBoxes)}</b><span>ORAIN boxes</span><small class="chip-acc" id="h-orain-boxes-weekend" ${weekend ? '' : 'hidden'}>Acumulado vie–dom: ${eur(weekend?.boxes)}</small></div>
+          <div class="chip"><b class="num" id="h-orain-aspiradores">${eur(v.tot.orainAspiradores)}</b><span>ORAIN aspiradores</span><small class="chip-acc" id="h-orain-aspiradores-weekend" ${weekend ? '' : 'hidden'}>Acumulado vie–dom: ${eur(weekend?.aspiradores)}</small></div>
         </div>
         <div class="progress"><div class="bar"><i id="h-bar" style="width:${100 * v.tot.filled / v.tot.lines}%"></i></div>
           <div class="txt"><span id="h-prog">${v.tot.filled} de ${v.tot.lines} contadores</span><span id="h-warn">${v.tot.warnings ? '⚠ ' + v.tot.warnings + ' por revisar' : ''}</span></div></div>
@@ -286,8 +287,14 @@
   function refreshDay() {
     if (st.tab !== 'dia' || !$('#h-total')) return;
     const v = L.dayView(st.readings, st.settings, st.tl, st.date);
+    const weekend = L.weekendOrain(st.readings, st.settings, st.tl, st.date);
     const needNames = new Set();
     for (const [id, key] of [['total','total'],['efectivo','efectivo'],['tarjeta','tarjeta'],['tuneles','tuneles'],['efectivo-boxes','efectivoBoxes'],['efectivo-aspiradores','efectivoAspiradores'],['bayetas','bayetas'],['orain-boxes','orainBoxes'],['orain-aspiradores','orainAspiradores']]) $('#h-' + id).textContent = eur(v.tot[key]);
+    for (const [id, key] of [['orain-boxes-weekend', 'boxes'], ['orain-aspiradores-weekend', 'aspiradores']]) {
+      const el = $('#h-' + id);
+      el.hidden = !weekend;
+      if (weekend) el.textContent = 'Acumulado vie–dom: ' + eur(weekend[key]);
+    }
     $('#h-bar').style.width = (100 * v.tot.filled / v.tot.lines) + '%';
     $('#h-prog').textContent = `${v.tot.filled} de ${v.tot.lines} contadores`;
     $('#h-warn').textContent = v.tot.warnings ? '⚠ ' + v.tot.warnings + ' por revisar' : '';
