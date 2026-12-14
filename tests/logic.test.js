@@ -27,7 +27,7 @@ const readings = {
   },
 };
 
-test('el resumen diario excluye las fichas de la recaudación', () => {
+test('el resumen diario excluye las fichas de la recaudación y cuadra los totales', () => {
   const timeline = L.buildTimeline(readings, settings);
   const { tot } = L.dayView(readings, settings, timeline, date);
 
