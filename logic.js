@@ -124,13 +124,13 @@
   function daysInMonth(y, m) { return new Date(y, m + 1, 0).getDate(); }
   function monthView(readings, settings, tl, y, m) {
     const nd = daysInMonth(y, m), days = [], per = {};
-    for (const l of LINES) per[l.id] = { pasos: 0, eur: 0, pruebas: 0 };
+    for (const l of LINES) per[l.id] = { contador: null, pasos: 0, eur: 0, pruebas: 0 };
     const tot = { tuneles: 0, boxes: 0, aspiradores: 0, efectivo: 0, fichas: 0, tarjeta: 0, total: 0 };
     for (let d = 1; d <= nd; d++) {
       const date = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
       const v = dayView(readings, settings, tl, date);
       days.push({ date, d, tot: v.tot });
-      for (const l of LINES) { const x = v.lines[l.id]; if (x.pasos !== null && !x.warn) { per[l.id].pasos += x.pasos; per[l.id].eur += x.eur; per[l.id].pruebas += x.pruebas; } }
+      for (const l of LINES) { const x = v.lines[l.id]; if (x.pasos !== null && !x.warn) { per[l.id].contador = x.final; per[l.id].pasos += x.pasos; per[l.id].eur += x.eur; per[l.id].pruebas += x.pruebas; } }
       for (const k in tot) tot[k] += v.tot[k];
     }
     return { days, per, tot };
