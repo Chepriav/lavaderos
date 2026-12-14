@@ -105,12 +105,16 @@
       out[l.id] = { ini, adjusted, final, pasos, pruebas, ventas, eur, eurContador, real, warn, obs: r.obs || '', raw: r, by: r.updated_by, at: r.updated_at };
       if (pasos !== null) tot.filled++;
       if (pasos !== null && !warn) {
-        tot[l.grp] += eur; tot[l.kind] += eur; tot.total += eur;
-        if (l.id === 'bay') tot.bayetas += eur;
-        else if (l.kind === 'efectivo' && l.grp === 'boxes') tot.efectivoBoxes += eur;
-        else if (l.kind === 'efectivo' && l.grp === 'aspiradores') tot.efectivoAspiradores += eur;
-        else if (l.kind === 'tarjeta' && l.grp === 'boxes') tot.orainBoxes += eur;
-        else if (l.kind === 'tarjeta' && l.grp === 'aspiradores') tot.orainAspiradores += eur;
+        // Las fichas se registran como contador, pero no son recaudación.
+        if (l.kind === 'fichas') tot.fichas += eur;
+        else {
+          tot[l.grp] += eur; tot[l.kind] += eur; tot.total += eur;
+          if (l.id === 'bay') tot.bayetas += eur;
+          else if (l.kind === 'efectivo' && l.grp === 'boxes') tot.efectivoBoxes += eur;
+          else if (l.kind === 'efectivo' && l.grp === 'aspiradores') tot.efectivoAspiradores += eur;
+          else if (l.kind === 'tarjeta' && l.grp === 'boxes') tot.orainBoxes += eur;
+          else if (l.kind === 'tarjeta' && l.grp === 'aspiradores') tot.orainAspiradores += eur;
+        }
       }
       if (warn) tot.warnings++;
     }
