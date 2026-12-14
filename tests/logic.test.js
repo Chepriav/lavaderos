@@ -38,7 +38,7 @@ test('el resumen diario excluye las fichas de la recaudación', () => {
   assert.equal(tot.total, tot.efectivo + tot.tarjeta);
   assert.equal(tot.tuneles, 40);
   assert.equal(tot.boxes, 15);
-  assert.equal(tot.aspiradores, 10, 'no suma las fichas como recaudación');
+  assert.equal(tot.aspiradores, 13, 'incluye efectivo y tarjeta, pero no fichas');
   assert.equal(tot.efectivoBoxes, 5);
   assert.equal(tot.efectivoAspiradores, 10);
   assert.equal(tot.orainBoxes, 10);
@@ -55,5 +55,5 @@ test('el resumen mensual también excluye las fichas de los totales', () => {
   assert.equal(tot.tarjeta, 13);
   assert.equal(tot.total, 68);
   assert.equal(tot.total, tot.efectivo + tot.tarjeta);
-  assert.equal(tot.aspiradores, 10);
+  assert.equal(tot.aspiradores, 13);
 });
