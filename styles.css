@@ -155,5 +155,6 @@ main{padding:12px 12px calc(84px + var(--safe-b));max-width:720px;margin:0 auto}
 .hin{background:var(--in);border:1.5px solid var(--inb);border-radius:6px;padding:0 5px;color:#7A5B00;font-weight:700}
 
 /* Acumulado de fin de semana en los KPI ORAIN */
+.chip .chip-acc[hidden]{display:none}
 .chip .chip-acc{display:block;margin-top:4px;font-size:10px;font-weight:700;line-height:1.25;opacity:.95}
 @media (max-width:380px){.chip .chip-acc{font-size:9px}}
