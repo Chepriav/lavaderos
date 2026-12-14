@@ -229,17 +229,18 @@
     const missingIni = L.LINES.some(l => v.lines[l.id].ini === null);
     let html = `
       <section class="hero">
-        <div class="lbl">Recaudado este día</div>
-        <div class="big num" id="h-total">${eur(v.tot.total)}</div>
-        <div class="chips">
-          <div class="chip"><b class="num" id="h-tuneles">${eur(v.tot.tuneles)}</b><span>Túneles</span></div>
-          <div class="chip"><b class="num" id="h-boxes">${eur(v.tot.boxes)}</b><span>Boxes</span></div>
-          <div class="chip"><b class="num" id="h-aspiradores">${eur(v.tot.aspiradores)}</b><span>Aspiradores</span></div>
+        <div class="hero-summary">
+          <div class="hero-total"><span>Total recaudado</span><b class="num" id="h-total">${eur(v.tot.total)}</b></div>
+          <div class="hero-total"><span>Total efectivo</span><b class="num" id="h-efectivo">${eur(v.tot.efectivo)}</b></div>
+          <div class="hero-total"><span>Total tarjeta</span><b class="num" id="h-tarjeta">${eur(v.tot.tarjeta)}</b></div>
         </div>
-        <div class="chips" style="margin-top:8px">
-          <div class="chip"><b class="num" id="h-efectivo">${eur(v.tot.efectivo)}</b><span>Efectivo</span></div>
-          <div class="chip"><b class="num" id="h-fichas">${eur(v.tot.fichas)}</b><span>Fichas</span></div>
-          <div class="chip"><b class="num" id="h-tarjeta">${eur(v.tot.tarjeta)}</b><span>Tarjeta</span></div>
+        <div class="chips">
+          <div class="chip"><b class="num" id="h-tuneles">${eur(v.tot.tuneles)}</b><span>Total túneles</span></div>
+          <div class="chip"><b class="num" id="h-efectivo-boxes">${eur(v.tot.efectivoBoxes)}</b><span>Efec. boxes</span></div>
+          <div class="chip"><b class="num" id="h-efectivo-aspiradores">${eur(v.tot.efectivoAspiradores)}</b><span>Efec. aspiradores</span></div>
+          <div class="chip"><b class="num" id="h-bayetas">${eur(v.tot.bayetas)}</b><span>Total bayetas</span></div>
+          <div class="chip"><b class="num" id="h-orain-boxes">${eur(v.tot.orainBoxes)}</b><span>ORAIN boxes</span></div>
+          <div class="chip"><b class="num" id="h-orain-aspiradores">${eur(v.tot.orainAspiradores)}</b><span>ORAIN aspiradores</span></div>
         </div>
         <div class="progress"><div class="bar"><i id="h-bar" style="width:${100 * v.tot.filled / v.tot.lines}%"></i></div>
           <div class="txt"><span id="h-prog">${v.tot.filled} de ${v.tot.lines} contadores</span><span id="h-warn">${v.tot.warnings ? '⚠ ' + v.tot.warnings + ' por revisar' : ''}</span></div></div>
@@ -286,7 +287,7 @@
     if (st.tab !== 'dia' || !$('#h-total')) return;
     const v = L.dayView(st.readings, st.settings, st.tl, st.date);
     const needNames = new Set();
-    for (const k of ['total', 'tuneles', 'boxes', 'aspiradores', 'efectivo', 'fichas', 'tarjeta']) $('#h-' + k).textContent = eur(v.tot[k]);
+    for (const [id, key] of [['total','total'],['efectivo','efectivo'],['tarjeta','tarjeta'],['tuneles','tuneles'],['efectivo-boxes','efectivoBoxes'],['efectivo-aspiradores','efectivoAspiradores'],['bayetas','bayetas'],['orain-boxes','orainBoxes'],['orain-aspiradores','orainAspiradores']]) $('#h-' + id).textContent = eur(v.tot[key]);
     $('#h-bar').style.width = (100 * v.tot.filled / v.tot.lines) + '%';
     $('#h-prog').textContent = `${v.tot.filled} de ${v.tot.lines} contadores`;
     $('#h-warn').textContent = v.tot.warnings ? '⚠ ' + v.tot.warnings + ' por revisar' : '';
