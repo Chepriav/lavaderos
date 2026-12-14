@@ -121,6 +121,23 @@
     return { lines: out, tot };
   }
 
+
+  // Acumulado ORAIN del viernes al domingo, visible únicamente en domingo.
+  function weekendOrain(readings, settings, tl, date) {
+    const [y, m, d] = date.split('-').map(Number);
+    const sunday = new Date(y, m - 1, d);
+    if (sunday.getDay() !== 0) return null;
+    const total = { boxes: 0, aspiradores: 0 };
+    for (let offset = 2; offset >= 0; offset--) {
+      const day = new Date(y, m - 1, d - offset);
+      const key = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+      const { tot } = dayView(readings, settings, tl, key);
+      total.boxes += tot.orainBoxes;
+      total.aspiradores += tot.orainAspiradores;
+    }
+    return total;
+  }
+
   function daysInMonth(y, m) { return new Date(y, m + 1, 0).getDate(); }
   function monthView(readings, settings, tl, y, m) {
     const nd = daysInMonth(y, m), days = [], per = {};
@@ -136,6 +153,6 @@
     return { days, per, tot };
   }
 
-  const api = { MACHINES, LINES, LINE, GROUPS, buildTimeline, before, dayView, monthView, daysInMonth, iso, num };
+  const api = { MACHINES, LINES, LINE, GROUPS, buildTimeline, before, dayView, monthView, weekendOrain, daysInMonth, iso, num };
   if (typeof module !== 'undefined') module.exports = api; else root.Logic = api;
 })(this);

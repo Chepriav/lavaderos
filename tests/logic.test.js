@@ -94,3 +94,35 @@ test('la vista mensual muestra el último contador acumulado del mes por línea'
   assert.equal(per.a2t.contador, 508, 'contador de tarjeta del aspirador');
   assert.equal(per.bay.contador, 610, 'contador de bayetas');
 });
+
+
+test('el acumulado ORAIN del domingo suma viernes, sábado y domingo por separado', () => {
+  const weekendReadings = {
+    '2026-12-11': { b1o: { final: 205 }, a2t: { final: 503 } },
+    '2026-12-12': { b1o: { final: 212 }, a2t: { final: 507 } },
+    '2026-12-13': { b1o: { final: 220 }, a2t: { final: 512 } },
+  };
+  const weekendSettings = {
+    iniciales: { b1o: 200, a2t: 500 },
+    reales: {},
+  };
+  const timeline = L.buildTimeline(weekendReadings, weekendSettings);
+  const totals = L.weekendOrain(weekendReadings, weekendSettings, timeline, '2026-12-13');
+
+  assert.deepEqual(totals, { boxes: 20, aspiradores: 12 });
+  assert.equal(L.weekendOrain(weekendReadings, weekendSettings, timeline, '2026-12-12'), null,
+    'el acumulado no se muestra en sábado');
+});
+
+test('el acumulado ORAIN no incluye importes de otros medios de pago', () => {
+  const weekendReadings = {
+    '2026-12-11': { b1: { final: 210 }, b1o: { final: 205 }, a2: { final: 510 }, a2t: { final: 503 } },
+    '2026-12-12': { b1: { final: 220 }, b1o: { final: 212 }, a2: { final: 520 }, a2t: { final: 507 } },
+    '2026-12-13': { b1: { final: 230 }, b1o: { final: 220 }, a2: { final: 530 }, a2t: { final: 512 } },
+  };
+  const weekendSettings = { iniciales: { b1: 200, b1o: 200, a2: 500, a2t: 500 }, reales: {} };
+  const timeline = L.buildTimeline(weekendReadings, weekendSettings);
+  const totals = L.weekendOrain(weekendReadings, weekendSettings, timeline, '2026-12-13');
+
+  assert.deepEqual(totals, { boxes: 20, aspiradores: 12 });
+});
